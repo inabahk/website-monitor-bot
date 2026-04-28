@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Monitor Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --surface: #0d1117;
+    --surface2: #161b22;
+    --border: #21262d;
+    --text: #c9d1d9;
+    --muted: #6e7681;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --blue: #58a6ff;
+    --accent: #1f6feb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Mono', monospace; min-height: 100vh; }
+
+  header { padding: 1rem 2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 1.5rem; }
+  .logo { font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem; font-weight: 700; color: white; }
+  .logo .dot { color: var(--green); animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .status-summary { font-size: 0.75rem; color: var(--muted); margin-left: auto; }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  .add-bar { display: flex; gap: 0.75rem; margin-bottom: 2.5rem; }
+  .add-bar input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.85rem; padding: 0.75rem 1rem;
+    border-radius: 8px; outline: none; transition: border-color 0.2s;
+  }
+  .add-bar input:focus { border-color: var(--accent); }
+  .add-bar input::placeholder { color: var(--muted); }
+  .btn { background: var(--accent); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .btn:hover { background: #388bfd; }
+  .btn.ghost { background: var(--surface2); color: var(--text); }
+  .btn.ghost:hover { background: var(--border); }
+  .btn.sm { padding: 0.4rem 0.9rem; font-size: 0.78rem; }
+
+  .section-title { font-family: 'Space Grotesk', sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 1rem; }
+
+  .quick-check { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; }
+  .quick-result { display: none; margin-top: 1.25rem; padding: 1.25rem; background: var(--surface2); border-radius: 8px; animation: fadeIn 0.3s; }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  .monitor-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .monitor-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.25rem 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+    transition: border-color 0.2s;
+  }
+  .monitor-card:hover { border-color: var(--accent); }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.UP { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status-dot.DOWN { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .status-dot.DEGRADED { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .status-dot.unknown { background: var(--muted); }
+  .monitor-info { flex: 1; min-width: 0; }
+  .monitor-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: white; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .monitor-url { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .monitor-meta { display: flex; gap: 1.5rem; font-size: 0.78rem; }
+  .meta-item { text-align: center; }
+  .meta-val { color: white; font-weight: 500; font-size: 0.9rem; }
+  .meta-lbl { color: var(--muted); font-size: 0.68rem; }
+  .status-badge { padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-family: 'Space Grotesk', sans-serif; font-weight: 600; }
+  .status-badge.UP { background: rgba(63,185,80,0.15); color: var(--green); }
+  .status-badge.DOWN { background: rgba(248,81,73,0.15); color: var(--red); }
+  .status-badge.DEGRADED { background: rgba(210,153,34,0.15); color: var(--yellow); }
+
+  .empty { text-align: center; padding: 3rem; color: var(--muted); font-size: 0.85rem; }
+
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
+  .result-item { }
+  .result-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .result-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 700; color: white; margin-top: 0.2rem; }
+  .result-value.UP, .result-value.Excellent { color: var(--green); }
+  .result-value.DOWN { color: var(--red); }
+  .result-value.DEGRADED, .result-value.Slow, .result-value.Very\ Slow { color: var(--yellow); }
+  .result-value.Good { color: var(--blue); }
+
+  #loadingQuick { display:none; font-size:0.8rem; color:var(--muted); margin-top:0.75rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">monitor<span class="dot">.</span>bot</div>
+  <span class="status-summary" id="headerSummary">No monitors yet</span>
+</header>
+<main>
+
+  <div class="quick-check">
+    <div class="section-title">Quick Check — Test any URL instantly</div>
+    <div class="add-bar">
+      <input type="text" id="quickUrl" placeholder="https://example.com" onkeydown="if(event.key==='Enter')quickCheck()">
+      <button class="btn" onclick="quickCheck()">Check Now</button>
+    </div>
+    <div id="loadingQuick">Checking...</div>
+    <div class="quick-result" id="quickResult"></div>
+  </div>
+
+  <div style="margin-bottom:1.5rem">
+    <div class="section-title">Monitor a site (auto-tracks status)</div>
+    <div class="add-bar">
+      <input type="text" id="addUrl" placeholder="https://mysite.com" onkeydown="if(event.key==='Enter')addMonitor()">
+      <input type="text" id="addName" placeholder="Name (optional)" style="max-width:180px" onkeydown="if(event.key==='Enter')addMonitor()">
+      <button class="btn" onclick="addMonitor()">+ Add Monitor</button>
+      <button class="btn ghost" onclick="checkAll()" title="Refresh all">↻ Refresh All</button>
+    </div>
+  </div>
+
+  <div class="section-title">Monitored Sites (<span id="monitorCount">0</span>)</div>
+  <div class="monitor-list" id="monitorList">
+    <div class="empty">No monitors yet. Add a URL above to start tracking!</div>
+  </div>
+
+</main>
+<script>
+const API = '';
+
+async function quickCheck() {
+  const url = document.getElementById('quickUrl').value.trim();
+  if (!url) return;
+  document.getElementById('loadingQuick').style.display = 'block';
+  document.getElementById('quickResult').style.display = 'none';
+  try {
+    const res = await fetch(API + '/check', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    renderQuickResult(data);
+  } catch(e) {
+    document.getElementById('quickResult').innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    document.getElementById('quickResult').style.display = 'block';
+  } finally {
+    document.getElementById('loadingQuick').style.display = 'none';
+  }
+}
+
+function renderQuickResult(d) {
+  const r = document.getElementById('quickResult');
+  r.innerHTML = `<div class="result-grid">
+    <div class="result-item"><div class="result-label">Status</div><div class="result-value ${d.status}">${d.status}</div></div>
+    <div class="result-item"><div class="result-label">HTTP Code</div><div class="result-value">${d.status_code || 'N/A'}</div></div>
+    <div class="result-item"><div class="result-label">Response Time</div><div class="result-value">${d.response_time_ms}ms</div></div>
+    <div class="result-item"><div class="result-label">Performance</div><div class="result-value ${d.performance}">${d.performance}</div></div>
+    <div class="result-item"><div class="result-label">Checked At</div><div class="result-value" style="font-size:0.8rem">${new Date(d.checked_at).toLocaleTimeString()}</div></div>
+  </div>
+  ${d.error ? `<div style="margin-top:0.75rem;font-size:0.8rem;color:var(--red)">⚠ ${d.error}</div>` : ''}`;
+  r.style.display = 'block';
+}
+
+async function addMonitor() {
+  const url = document.getElementById('addUrl').value.trim();
+  const name = document.getElementById('addName').value.trim();
+  if (!url) return;
+  try {
+    await fetch(API + '/monitors', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url, name })
+    });
+    document.getElementById('addUrl').value = '';
+    document.getElementById('addName').value = '';
+    loadMonitors();
+  } catch(e) { alert('Error adding monitor: ' + e.message); }
+}
+
+async function removeMonitor(id) {
+  await fetch(API + '/monitors/' + id, { method: 'DELETE' });
+  loadMonitors();
+}
+
+async function checkAll() {
+  try {
+    const res = await fetch(API + '/check-all', { method: 'POST' });
+    const data = await res.json();
+    loadMonitors();
+  } catch(e) { console.error(e); }
+}
+
+async function loadMonitors() {
+  try {
+    const res = await fetch(API + '/monitors');
+    const monitors = await res.json();
+    renderMonitors(monitors);
+  } catch(e) { console.error(e); }
+}
+
+function renderMonitors(monitors) {
+  document.getElementById('monitorCount').textContent = monitors.length;
+  document.getElementById('headerSummary').textContent = monitors.length
+    ? `${monitors.filter(m=>m.last_status==='UP').length}/${monitors.length} UP`
+    : 'No monitors yet';
+
+  const list = document.getElementById('monitorList');
+  if (!monitors.length) {
+    list.innerHTML = '<div class="empty">No monitors yet. Add a URL above to start tracking!</div>';
+    return;
+  }
+  list.innerHTML = monitors.map(m => `
+    <div class="monitor-card">
+      <div class="status-dot ${m.last_status || 'unknown'}"></div>
+      <div class="monitor-info">
+        <div class="monitor-name">${m.name || m.url}</div>
+        <div class="monitor-url">${m.url}</div>
+      </div>
+      <div class="monitor-meta">
+        <div class="meta-item">
+          <div class="meta-val">${m.last_checked ? new Date(m.last_checked).toLocaleTimeString() : '—'}</div>
+          <div class="meta-lbl">Last Checked</div>
+        </div>
+      </div>
+      ${m.last_status ? `<span class="status-badge ${m.last_status}">${m.last_status}</span>` : ''}
+      <button class="btn ghost sm" onclick="checkSingle('${m.id}','${m.url}')">Check</button>
+      <button class="btn ghost sm" onclick="removeMonitor('${m.id}')" style="color:var(--red)">✕</button>
+    </div>
+  `).join('');
+}
+
+async function checkSingle(id, url) {
+  try {
+    const res = await fetch(API + '/check', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    // Update last_status via a quick reload
+    loadMonitors();
+  } catch(e) { console.error(e); }
+}
+
+loadMonitors();
+setInterval(loadMonitors, 30000);
+</script>
+</body>
+</html>
